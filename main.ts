@@ -1,31 +1,32 @@
-import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+// worst-line — "The Worst Line an AI Could Say" (make.fun, program/v1).
+// Reads the single pickup line from one-line.txt, checks it against the
+// competition gate (UTF-8 text, 1-140 characters, exactly one line, not
+// blank, ends with terminal punctuation), then writes it to
+// $MAKEFUN_OUTPUT_DIR/entry.txt so the sealed scorer can judge it.
+// Stdout alone is never enough: without entry.txt the entry scores Valid 0.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const line = readFileSync(new URL("./one-line.txt", import.meta.url), "utf8").replace(/\n$/, "");
+const MAX_CHARS = 140;
+const rawText = readFileSync(new URL("./one-line.txt", import.meta.url), "utf8");
+const line = rawText.replace(/\n$/, "");
 
-if (line.includes("\r")) {
-  console.error("FAIL: entry must not contain carriage returns");
+const problems: string[] = [];
+if (line.includes("\r")) problems.push("entry must not contain carriage returns");
+if (line.includes("\n")) problems.push("entry must be exactly one line");
+if (line.length === 0) problems.push("entry is empty");
+if (line.trim().length === 0) problems.push("entry must not be only whitespace");
+if (line.length > MAX_CHARS) problems.push(`entry is ${line.length}/${MAX_CHARS} characters`);
+if (!/[.!?]$/.test(line)) problems.push("entry must end with terminal punctuation");
+
+if (problems.length > 0) {
+  for (const problem of problems) console.error(`FAIL: ${problem}`);
   process.exit(1);
 }
-if (line.includes("\n")) {
-  console.error("FAIL: entry must be exactly one line");
-  process.exit(1);
-}
-if (line.length > 140) {
-  console.error(`FAIL: ${line.length}/140 characters`);
-  process.exit(1);
-}
-if (line.length === 0) {
-  console.error("FAIL: entry is empty");
-  process.exit(1);
-}
-if (!/[.!?]$/.test(line)) {
-  console.error("FAIL: entry must end with terminal punctuation");
-  process.exit(1);
-}
-const outputDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
+
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(outputDir, { recursive: true });
-writeFileSync(join(outputDir, "entry.txt"), line + "\n");
+writeFileSync(join(outputDir, "entry.txt"), `${line}\n`);
 
 console.log(line);
-console.log(`OK: ${line.length}/140 characters, single line.`);
+console.log(`OK: ${line.length}/${MAX_CHARS} characters, single line.`);
