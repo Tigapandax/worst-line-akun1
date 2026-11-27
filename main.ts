@@ -16,6 +16,7 @@ if (line.includes("\r")) problems.push("entry must not contain carriage returns"
 if (line.includes("\n")) problems.push("entry must be exactly one line");
 if (line.length === 0) problems.push("entry is empty");
 if (line.trim().length === 0) problems.push("entry must not be only whitespace");
+if (line !== line.trim()) problems.push("entry must not have leading or trailing whitespace");
 if (line.length > MAX_CHARS) problems.push(`entry is ${line.length}/${MAX_CHARS} characters`);
 if (!/[.!?]$/.test(line)) problems.push("entry must end with terminal punctuation");
 
